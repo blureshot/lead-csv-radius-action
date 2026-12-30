@@ -1,0 +1,41 @@
+name: "Lead CSV radius filter"
+description: "Validate coordinates, flag duplicate locations and select nearby business records."
+branding:
+  icon: check-circle
+  color: blue
+inputs:
+  path:
+    description: File to validate relative to the workspace
+    required: true
+  lat:
+    description: "Expected lat, for example 0"
+    required: false
+    default: ""
+  lon:
+    description: "Expected lon, for example 0"
+    required: false
+    default: ""
+  radius-km:
+    description: "Expected radius-km, for example 10"
+    required: false
+    default: ""
+outputs:
+  errors:
+    description: Number of findings
+    value: ${{ steps.validate.outputs.errors }}
+runs:
+  using: composite
+  steps:
+    - id: validate
+      shell: bash
+      env:
+        FILE_PATH: ${{ inputs.path }}
+        LAT: ${{ inputs.lat }}
+        LON: ${{ inputs.lon }}
+        RADIUS_KM: ${{ inputs.radius-km }}
+      run: |
+          flags=()
+          if [[ -n "$LAT" ]]; then flags+=("--lat=$LAT"); fi
+          if [[ -n "$LON" ]]; then flags+=("--lon=$LON"); fi
+          if [[ -n "$RADIUS_KM" ]]; then flags+=("--radius-km=$RADIUS_KM"); fi
+          python3 "$GITHUB_ACTION_PATH/check.py" "${flags[@]}" -- "$FILE_PATH"
